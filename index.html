@@ -112,6 +112,39 @@ input:focus,select:focus{outline:none;border-color:#55a18a;box-shadow:0 0 0 3px 
 #sales #salesList .item{padding:12px 3px;border-bottom:1px solid #eaf0ec;line-height:1.9}
 @media(max-width:420px){#sales.panel{padding:14px}#sales .grid{gap:10px}#sales .grid>label{padding:10px}}
 
+
+/* هماهنگ‌سازی رنگ‌ها با طیف سبز یشمی و طلایی ملایم؛ بدون تغییر بخش هزینه‌ها */
+:root{color:#203a33;background:#f4f7f4}
+body{background:linear-gradient(145deg,#f6faf7 0%,#edf4ef 58%,#f8f5ed 100%)}
+.head{background:linear-gradient(120deg,#103d35 0%,#176451 58%,#32836a 100%);border:1px solid #ffffff28;box-shadow:0 10px 26px #123f3528}
+.head .muted{color:#d8e9df}
+.tabs{background:#e3eee7;border:1px solid #d7e5dc}
+.tabs button{color:#496b5d}
+.tabs button.active{color:#145b47;border-color:#d4e5d9;background:linear-gradient(145deg,#fff,#f5faf6);box-shadow:0 3px 12px #174b361c}
+.panel:not(#expenses){border-color:#e0ebe3;box-shadow:0 7px 24px #173b3510}
+#sales.panel,#attendance.panel,#reports.panel,#backup.panel{background:linear-gradient(150deg,#fff 0%,#fbfdfb 100%)}
+#sales h2,#attendance h2,#reports h2,#backup h2{color:#17634f}
+#sales .datebox,#attendance .datebox{background:linear-gradient(135deg,#f0f8f2,#e8f2eb);border-color:#d3e6d9}
+#sales .datebox>label,#attendance .datebox>label{color:#285f4d}
+#sales .date-nav .date-arrow,#attendance .date-nav .date-arrow{background:#d9ecdf;color:#1d654f;border-color:#c8dfd0}
+#sales .date-nav .calendar-open,#attendance .date-nav .calendar-open{border-color:#d2e4d8;color:#205f4c}
+#sales .grid>label,#attendance .partner-card,#attendance .att-row{background:linear-gradient(145deg,#fbfefc,#f2f8f3);border-color:#deebe1}
+#sales input,#attendance input,#attendance select,#reports input,#reports select,#backup input{border-color:#d8e6dc}
+#sales .actions .btn.primary{background:linear-gradient(120deg,#17644f,#329174);box-shadow:0 5px 13px #17644f28}
+#sales .actions .btn:not(.primary){background:#edf4ef;color:#416557}
+#attendance .partner-card h3,#reports .partner-card h3{color:#1d634f}
+#attendance .btn.primary,#reports .btn.primary,#backup .btn.primary{background:linear-gradient(120deg,#17644f,#329174);color:#fff}
+#reports .stat{background:linear-gradient(145deg,#f2f8f3,#e8f2eb);border-color:#dce9df}
+#reports .stat b{color:#17634f}
+#reports .partner-card{background:linear-gradient(145deg,#fff,#f0f7f1);border-color:#dce9df}
+#reports .partner-card .total{color:#17634f;border-top-color:#d9e8de}
+#attendance .att-row{border-radius:13px}
+#attendance .att-actions button,#reports button:not(.primary),#backup button:not(.primary){background:#e8f2eb;color:#23634f;border:1px solid #d8e8dd;border-radius:9px;padding:7px 10px}
+#sales .item button,#attendance .item button,#reports .item button{background:#e7f1ea;color:#205f4b}
+#sales .item,#attendance .item,#reports .item{border-bottom-color:#e5eee7}
+#sales input:focus,#attendance input:focus,#attendance select:focus,#reports input:focus,#reports select:focus{border-color:#64a78b;box-shadow:0 0 0 3px #64a78b20}
+@media(max-width:420px){.head{box-shadow:0 7px 18px #123f3522}}
+
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
 <nav class="tabs"><button class="active" data-tab="sales">دخل روزانه</button><button data-tab="expenses">هزینه‌ها</button><button data-tab="attendance">حضور و دستمزد</button><button data-tab="reports">گزارش‌ها</button><button data-tab="backup">پشتیبان</button></nav>
