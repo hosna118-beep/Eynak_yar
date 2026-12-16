@@ -41,6 +41,21 @@ input:focus,select:focus{outline:none;border-color:#55a18a;box-shadow:0 0 0 3px 
 .calendar-grid button.selected{background:#24745f;color:white}
 .calendar-grid button.today{outline:2px solid #d39a42}
 @media(max-width:420px){.wrap{padding:11px}.head{padding:17px}.panel{padding:13px}.date-nav{gap:15px}.date-nav .date-arrow{width:40px;min-width:40px}}
+/* بازگردانی ظاهر قبلی بخش هزینه‌ها */
+#expenses.panel{background:#fff;border:0;box-shadow:0 2px 12px #163b3510}
+#expenses h2{color:#182b28}
+#expenses label{color:#52635d}
+#expenses input,#expenses select{border:1px solid #dce5df;background:#fff;box-shadow:none}
+#expenses input:focus,#expenses select:focus{outline:auto;box-shadow:none;border-color:#dce5df}
+#expenses .datebox{border:1px solid #dce5df;border-radius:12px;padding:10px;background:#f8fbf9;box-shadow:none}
+#expenses .date-nav{gap:16px}
+#expenses .date-nav .date-arrow{width:42px;min-width:42px;height:40px;padding:0;border-radius:10px;font-size:20px;display:flex;align-items:center;justify-content:center;background:#e8f0eb;color:#173b35;border:0;box-shadow:none}
+#expenses .date-nav .calendar-open{flex:1;min-width:0;margin:0;text-align:center;background:#fff;border:1px solid #dce5df;color:#182b28;font-weight:normal;min-height:0;box-shadow:none}
+#expenses .datebox .btn{padding:9px 8px;font-size:12px}
+#expenses .btn{background:#e1eae5;color:#173b35;box-shadow:none}
+#expenses .btn.primary{background:#246b59;color:#fff;box-shadow:none}
+#expenses .item{border-bottom:1px solid #edf1ee}
+#expenses .item button{background:#edf2ef;color:#28594c}
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
 <nav class="tabs"><button class="active" data-tab="sales">دخل روزانه</button><button data-tab="expenses">هزینه‌ها</button><button data-tab="attendance">حضور و دستمزد</button><button data-tab="reports">گزارش‌ها</button><button data-tab="backup">پشتیبان</button></nav>
