@@ -187,6 +187,46 @@ body{background:linear-gradient(145deg,#f7f9fc 0%,#edf2f8 58%,#fbf7ee 100%)}
 
 /* جمعه‌ها با قرمز بسیار ملایم در تقویم */
 .calendar-grid button.friday:not(.selected){background:#fff1f1;color:#bd8585}
+
+/* رنگ‌بندی تفکیکی گزارش‌ها؛ هر شاخص رنگ ملایم و مستقل دارد */
+#reports #reportStats .stat{border-width:1px;border-style:solid;box-shadow:0 2px 7px #24364b08}
+#reports #reportStats .stat:nth-child(1){background:#edf7f2;border-color:#cfe7d9}
+#reports #reportStats .stat:nth-child(1) b{color:#26734f}
+#reports #reportStats .stat:nth-child(2){background:#edf4ff;border-color:#d1e0f6}
+#reports #reportStats .stat:nth-child(2) b{color:#3569a8}
+#reports #reportStats .stat:nth-child(3){background:#e8f6f7;border-color:#c8e7e9}
+#reports #reportStats .stat:nth-child(3) b{color:#16727b}
+#reports #reportStats .stat:nth-child(4){background:#fff0ee;border-color:#f1d5d0}
+#reports #reportStats .stat:nth-child(4) b{color:#b65b50}
+#reports #reportStats .stat:nth-child(5){background:#fff6e8;border-color:#f0dfbd}
+#reports #reportStats .stat:nth-child(5) b{color:#a8782d}
+#reports #reportStats .stat:nth-child(6){background:#f2efff;border-color:#ddd6f5}
+#reports #reportStats .stat:nth-child(6) b{color:#6955a5}
+#reports #reportStats .stat:nth-child(7){background:#fceefa;border-color:#efd5e8}
+#reports #reportStats .stat:nth-child(7) b{color:#a34d89}
+#reports #reportStats .stat:nth-child(8){background:#f0f1ff;border-color:#d9dcf5}
+#reports #reportStats .stat:nth-child(8) b{color:#555fa8}
+#reports #reportStats .stat:nth-child(9){background:#eaf6ef;border-color:#cce8d5}
+#reports #reportStats .stat:nth-child(9) b{color:#24764b}
+#reports #reportStats .stat:nth-child(10){background:#eaf2fc;border-color:#cfdef1}
+#reports #reportStats .stat:nth-child(10) b{color:#315f99}
+#reports #reportStats .stat:nth-child(11){background:#fff4dc;border-color:#ecd9a8}
+#reports #reportStats .stat:nth-child(11) b{color:#916b20}
+#reports #partnerFinal .partner-card{border-width:1px;border-radius:15px;box-shadow:0 3px 12px #26364b0b}
+#reports #partnerFinal .partner-card:nth-child(1){background:linear-gradient(145deg,#f0f8f2,#e3f1e7);border-color:#c9e1d0}
+#reports #partnerFinal .partner-card:nth-child(1) h3,#reports #partnerFinal .partner-card:nth-child(1) .total{color:#26734f}
+#reports #partnerFinal .partner-card:nth-child(2){background:linear-gradient(145deg,#f1f4ff,#e7edfc);border-color:#d2dcf4}
+#reports #partnerFinal .partner-card:nth-child(2) h3,#reports #partnerFinal .partner-card:nth-child(2) .total{color:#465e9c}
+#reports #partnerFinal .partner-card .total{border-top-width:1px;border-top-style:solid}
+#reports #partnerFinal .partner-card:nth-child(1) .total{border-top-color:#c9e1d0}
+#reports #partnerFinal .partner-card:nth-child(2) .total{border-top-color:#d2dcf4}
+#reports #categoryReport .item{padding:11px 10px;margin:5px 0;border:1px solid transparent;border-radius:10px;background:#f7f9fc}
+#reports #categoryReport .item:nth-child(5n+1){background:#edf7f2;border-color:#d5e9dc}
+#reports #categoryReport .item:nth-child(5n+2){background:#edf4ff;border-color:#d7e3f5}
+#reports #categoryReport .item:nth-child(5n+3){background:#fff5e9;border-color:#f0e1c8}
+#reports #categoryReport .item:nth-child(5n+4){background:#f5effb;border-color:#e5d9f0}
+#reports #categoryReport .item:nth-child(5n){background:#fff0ef;border-color:#f0d9d5}
+#reports #categoryReport>b{display:block;padding:10px 12px;margin-bottom:8px;border-radius:10px;background:#eaf0f8;color:#344f70}
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
 <nav class="tabs"><button class="active" data-tab="sales">دخل روزانه</button><button data-tab="expenses">هزینه‌ها</button><button data-tab="attendance">حضور و دستمزد</button><button data-tab="reports">گزارش‌ها</button><button data-tab="backup">پشتیبان</button></nav>
