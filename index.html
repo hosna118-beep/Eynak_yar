@@ -30,7 +30,7 @@ function setupPicker(prefix,iso){setPicker(prefix,iso||new Date().toISOString().
 function refreshPicker(prefix,day){updatePicker(prefix)}
 function updatePicker(prefix){let p=calendarState.prefix===prefix?{y:calendarState.y,m:calendarState.m,d:calendarState.d||1}:isoToJalali(new Date().toISOString().slice(0,10));let val=jalaliToISO(p.y,p.m,p.d||1);document.getElementById(prefix+'date').value=val;let b=document.getElementById(prefix+'display');if(b)b.textContent=jdate(val)}
 function setPicker(prefix,iso){let p=isoToJalali(iso);calendarState={prefix,y:p.y,m:p.m,d:p.d};document.getElementById(prefix+'date').value=iso;let b=document.getElementById(prefix+'display');if(b)b.textContent=jdate(iso)}
-function pickerChanged(prefix){updatePicker(prefix)}function fillExpenseDays(){updatePicker('e')}function updateExpenseDate(){updatePicker('e')}function setExpenseDate(iso){setPicker('e',iso)}
+function pickerChanged(prefix){}function fillExpenseDays(){}function updateExpenseDate(){}function setExpenseDate(iso){setPicker('e',iso)}
 function openJCalendar(prefix){let iso=document.getElementById(prefix+'date').value||new Date().toISOString().slice(0,10),p=isoToJalali(iso);calendarState={prefix,y:p.y,m:p.m,d:p.d};renderJCalendar();document.getElementById('jalaliCalendar').classList.remove('hide')}
 function closeJCalendar(){document.getElementById('jalaliCalendar').classList.add('hide')}
 function shiftJMonth(delta){calendarState.m+=delta;if(calendarState.m<1){calendarState.m=12;calendarState.y--}if(calendarState.m>12){calendarState.m=1;calendarState.y++}renderJCalendar()}
