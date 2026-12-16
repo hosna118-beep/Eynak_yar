@@ -74,6 +74,12 @@ input:focus,select:focus{outline:none;border-color:#55a18a;box-shadow:0 0 0 3px 
 #expenses #expensesList{margin-top:17px;padding:0 3px}
 #expenses #expensesList .item{padding:12px 3px;border-bottom:1px solid #eaf0ec}
 @media(max-width:420px){#expenses.panel{padding:14px}#expenses .grid{gap:10px}#expenses .date-nav{gap:17px}#expenses .date-nav .date-arrow{flex-basis:42px;width:42px;min-width:42px}#expenses .grid>label{padding:9px}}
+/* تاریخ دخل و هزینه: تاریخ بالا، فلش‌های قبل و بعد زیر آن */
+#sales .date-nav,#expenses .date-nav{display:grid;grid-template-columns:1fr 1fr;align-items:center;justify-items:center;gap:9px 24px;width:100%;margin-top:9px}
+#sales .date-nav .calendar-open,#expenses .date-nav .calendar-open{grid-column:1/-1;grid-row:1;width:100%;min-height:42px;margin:0;order:0;flex:none;text-align:center;justify-content:center}
+#sales .date-nav .date-arrow,#expenses .date-nav .date-arrow{grid-row:2;width:46px;min-width:46px;height:38px;padding:0;font-size:22px;justify-self:center}
+#sales .date-nav .date-arrow[aria-label="روز قبل"],#expenses .date-nav .date-arrow[aria-label="روز قبل"]{grid-column:1}
+#sales .date-nav .date-arrow[aria-label="روز بعد"],#expenses .date-nav .date-arrow[aria-label="روز بعد"]{grid-column:2}
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
 <nav class="tabs"><button class="active" data-tab="sales">دخل روزانه</button><button data-tab="expenses">هزینه‌ها</button><button data-tab="attendance">حضور و دستمزد</button><button data-tab="reports">گزارش‌ها</button><button data-tab="backup">پشتیبان</button></nav>
