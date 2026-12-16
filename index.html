@@ -56,6 +56,24 @@ input:focus,select:focus{outline:none;border-color:#55a18a;box-shadow:0 0 0 3px 
 #expenses .btn.primary{background:#246b59;color:#fff;box-shadow:none}
 #expenses .item{border-bottom:1px solid #edf1ee}
 #expenses .item button{background:#edf2ef;color:#28594c}
+/* طراحی مرتب و هماهنگ بخش هزینه‌ها */
+#expenses.panel{background:linear-gradient(150deg,#fff 0%,#fbfdfb 100%);border:1px solid #e2ebe5;border-radius:18px;box-shadow:0 7px 24px #173b3510;padding:17px}
+#expenses h2{color:#185b49;font-size:18px;margin-bottom:17px;padding-bottom:11px;border-bottom:1px solid #e9f0eb}
+#expenses .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#expenses .datebox{grid-column:1/-1;background:linear-gradient(135deg,#f0f7f2,#eaf3ed);border:1px solid #d8e8dd;border-radius:15px;padding:13px 14px;box-shadow:inset 0 1px #fff}
+#expenses .datebox>label{font-weight:bold;color:#315e4d;font-size:13px}
+#expenses .date-nav{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:11px}
+#expenses .date-nav .date-arrow{flex:0 0 44px;width:44px;min-width:44px;height:43px;border-radius:12px;background:#dcece1;color:#23634f;border:1px solid #cfe2d5;font-size:25px;box-shadow:0 2px 5px #24553b10}
+#expenses .date-nav .calendar-open{flex:1;min-width:0;height:43px;margin:0;text-align:center;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #d7e6dc;border-radius:12px;color:#205c4a;font-size:13px;font-weight:bold;box-shadow:0 2px 7px #1b51350b}
+#expenses .grid>label{display:block;padding:10px 11px 12px;background:#f9fcfa;border:1px solid #e5eee8;border-radius:13px;color:#496459;font-size:12px;font-weight:bold}
+#expenses .grid>label:nth-of-type(3){grid-column:1/-1}
+#expenses input,#expenses select{margin-top:8px;height:43px;padding:9px 11px;border:1px solid #dce8df;border-radius:10px;background:#fff;color:#20352f;font-size:14px;box-shadow:none}
+#expenses input:focus,#expenses select:focus{outline:none;border-color:#62a58c;box-shadow:0 0 0 3px #62a58c20}
+#expenses .actions{margin-top:15px}
+#expenses .actions .btn.primary{width:100%;min-height:47px;border-radius:13px;background:linear-gradient(120deg,#216c56,#32866c);color:#fff;font-size:14px;font-weight:bold;box-shadow:0 5px 12px #24745f25}
+#expenses #expensesList{margin-top:17px;padding:0 3px}
+#expenses #expensesList .item{padding:12px 3px;border-bottom:1px solid #eaf0ec}
+@media(max-width:420px){#expenses.panel{padding:14px}#expenses .grid{gap:10px}#expenses .date-nav{gap:17px}#expenses .date-nav .date-arrow{flex-basis:42px;width:42px;min-width:42px}#expenses .grid>label{padding:9px}}
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
 <nav class="tabs"><button class="active" data-tab="sales">دخل روزانه</button><button data-tab="expenses">هزینه‌ها</button><button data-tab="attendance">حضور و دستمزد</button><button data-tab="reports">گزارش‌ها</button><button data-tab="backup">پشتیبان</button></nav>
