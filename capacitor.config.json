@@ -1,0 +1,6 @@
+{
+  "appId": "ir.baran.daftar",
+  "appName": "دفتر حساب مغازه",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
