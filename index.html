@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173b35"><title>دفتر حساب مغازه</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#263b59"><title>دفتر حساب مغازه</title>
 <style>
 :root{font-family:Tahoma,Arial,sans-serif;color:#182b28;background:#f3f6f4}*{box-sizing:border-box}body{margin:0}.wrap{max-width:980px;margin:auto;padding:16px}.head{background:#173b35;color:white;padding:20px;border-radius:18px;margin-bottom:14px}.head h1{margin:0 0 6px;font-size:23px}.muted{color:#71807b;font-size:12px}.head .muted{color:#d1dfd9}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tabs button,.btn{border:0;border-radius:10px;padding:11px 14px;background:#e1eae5;color:#173b35;font:inherit;white-space:nowrap}.tabs button.active,.btn.primary{background:#246b59;color:white}.panel{display:none;background:white;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px #163b3510}.panel.active{display:block}h2{font-size:18px;margin:0 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}.partner-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.partner-columns .partner-card{min-width:0;padding:9px}.partner-columns input,.partner-columns select{min-width:0;padding:9px;font-size:12px}label{font-size:12px;color:#52635d;display:block}input,select{width:100%;padding:11px;border:1px solid #dce5df;border-radius:9px;margin-top:5px;font:inherit;background:white}button{cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.list{margin-top:14px}.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #edf1ee;padding:10px 0;font-size:13px}.item button{border:0;border-radius:8px;padding:7px;background:#edf2ef;color:#28594c}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:12px 0}.stat{background:#f0f5f2;padding:12px;border-radius:12px}.stat small{display:block;color:#71807b}.stat b{display:block;margin-top:5px;font-size:17px}.partner-final{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}.partner-card{border:1px solid #dce8e1;background:#f8fbf9;border-radius:13px;padding:13px}.partner-card h3{margin:0 0 10px;font-size:16px}.partner-card .line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:12px}.partner-card .total{border-top:1px solid #d5e2da;margin-top:7px;padding-top:10px;font-size:14px;font-weight:bold;color:#176044}.att-head{font-size:14px;font-weight:bold;margin:16px 0 6px}.att-row{display:block;border:1px solid #e5ece7;border-radius:11px;padding:11px;margin:8px 0;background:#fbfdfc}.att-top{display:flex;justify-content:space-between;gap:8px;font-weight:bold;margin-bottom:7px}.att-detail{font-size:12px;line-height:1.9;color:#52635d}.att-actions{margin-top:8px;text-align:left}.danger{color:#a33!important} .datebox .btn{padding:9px 8px;font-size:12px}.date-nav{display:flex;align-items:center;gap:16px;width:100%;margin-top:7px}.date-nav .calendar-open{flex:1;min-width:0;margin:0;text-align:center}.date-nav .date-arrow{width:42px;min-width:42px;height:40px;padding:0;border-radius:10px;font-size:20px;display:flex;align-items:center;justify-content:center;background:#e8f0eb;color:#173b35}.datebox{border:1px solid #dce5df;border-radius:12px;padding:10px;background:#f8fbf9}.dateparts{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:7px}.dateparts select{margin-top:5px}.calendar-open{width:100%;margin-top:5px;text-align:right;background:#fff;border:1px solid #dce5df}.calendar-overlay{position:fixed;inset:0;background:#10231f88;z-index:99;display:flex;align-items:center;justify-content:center;padding:18px}.calendar-overlay.hide{display:none}.calendar-card{width:min(360px,100%);background:#fff;border-radius:17px;padding:14px;box-shadow:0 12px 40px #0003}.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.calendar-head button{border:0;border-radius:8px;background:#e8f0eb;padding:8px 12px;font-size:18px;color:#173b35}.calendar-head .calendar-close{margin-right:auto}.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.calendar-grid span,.calendar-grid button{min-width:0;padding:9px 2px;border-radius:8px;font:inherit}.calendar-week span{font-size:12px;color:#71807b;font-weight:bold}.calendar-grid button{border:0;background:#f1f5f2;color:#173b35}.calendar-grid button.today{outline:1px solid #246b59}.calendar-grid button.selected{background:#246b59;color:#fff}.calendar-grid button:disabled{opacity:0;pointer-events:none}.hint{background:#fff8e6;padding:10px;border-radius:10px;font-size:12px;line-height:1.8}.hide{display:none!important}
 
@@ -144,6 +144,45 @@ body{background:linear-gradient(145deg,#f6faf7 0%,#edf4ef 58%,#f8f5ed 100%)}
 #sales .item,#attendance .item,#reports .item{border-bottom-color:#e5eee7}
 #sales input:focus,#attendance input:focus,#attendance select:focus,#reports input:focus,#reports select:focus{border-color:#64a78b;box-shadow:0 0 0 3px #64a78b20}
 @media(max-width:420px){.head{box-shadow:0 7px 18px #123f3522}}
+
+
+/* پوسته آزمایشی سرمه‌ای، طلایی و آبی یخی؛ هزینه‌ها دست‌نخورده */
+:root{color:#26364b;background:#f3f6fa}
+body{background:linear-gradient(145deg,#f7f9fc 0%,#edf2f8 58%,#fbf7ee 100%)}
+.head{background:linear-gradient(120deg,#1d2f49 0%,#304d70 62%,#496987 100%);border:1px solid #ffffff30;box-shadow:0 10px 26px #1d2f4928}
+.head .muted{color:#e0e8f1}
+.tabs{background:#e7edf5;border:1px solid #d8e1ed}
+.tabs button{color:#52677f}
+.tabs button.active{color:#263f5c;border-color:#d9e2ee;background:linear-gradient(145deg,#fff,#f5f8fc);box-shadow:0 3px 12px #263b591c}
+.panel:not(#expenses){border-color:#e0e7f0;box-shadow:0 7px 24px #263b5910}
+#sales.panel,#attendance.panel,#reports.panel,#backup.panel{background:linear-gradient(150deg,#fff 0%,#fbfcfe 100%)}
+#sales h2,#attendance h2,#reports h2,#backup h2{color:#304d70}
+#sales .datebox,#attendance .datebox{background:linear-gradient(135deg,#f0f5fb,#e6eef7);border-color:#d4dfec}
+#sales .datebox>label,#attendance .datebox>label{color:#344f6d}
+#sales .date-nav .date-arrow,#attendance .date-nav .date-arrow{background:#dce7f3;color:#304d70;border-color:#cbd9e9}
+#sales .date-nav .calendar-open,#attendance .date-nav .calendar-open{border-color:#d2dfed;color:#304d70}
+#sales .grid>label,#attendance .partner-card,#attendance .att-row{background:linear-gradient(145deg,#fcfdff,#f0f4f9);border-color:#dfe7f0}
+#sales input,#attendance input,#attendance select,#reports input,#reports select,#backup input{border-color:#d8e1ec}
+#sales .actions .btn.primary,#attendance .btn.primary,#reports .btn.primary,#backup .btn.primary{background:linear-gradient(120deg,#263f5c,#405f82);box-shadow:0 5px 13px #263b5928;color:#fff}
+#sales .actions .btn:not(.primary){background:#edf2f8;color:#435b75}
+#attendance .partner-card h3,#reports .partner-card h3{color:#304d70}
+#reports .stat{background:linear-gradient(145deg,#f5f8fc,#eaf0f7);border-color:#dce5ef}
+#reports .stat b{color:#304d70}
+#reports .partner-card{background:linear-gradient(145deg,#fff,#f1f5fa);border-color:#dce5ef}
+#reports .partner-card .total{color:#304d70;border-top-color:#d9e2ed}
+#attendance .att-row{border-radius:13px}
+#attendance .att-actions button,#reports button:not(.primary),#backup button:not(.primary){background:#eaf0f7;color:#304d70;border:1px solid #d8e2ee;border-radius:9px;padding:7px 10px}
+#sales .item button,#attendance .item button,#reports .item button{background:#eaf0f7;color:#304d70}
+#sales .item,#attendance .item,#reports .item{border-bottom-color:#e5ebf2}
+#sales input:focus,#attendance input:focus,#attendance select:focus,#reports input:focus,#reports select:focus{border-color:#8ca8c8;box-shadow:0 0 0 3px #8ca8c820}
+#sales .date-nav .date-arrow:active{background:#cfdeef}
+#sales .actions .btn.primary{border:1px solid #d6b66d}
+#sales .grid>label span{color:#7c6a43!important}
+#sales .grid>label input#cashNote{background:#fffdf8;border-color:#eadfca}
+#sales .actions .btn:not(.primary){border:1px solid #e0e7ef}
+#reports .stat:nth-child(3),#reports .stat:nth-child(11){background:linear-gradient(145deg,#fffaf0,#f7efd9);border-color:#eadbb8}
+#reports .stat:nth-child(3) b,#reports .stat:nth-child(11) b{color:#98722b}
+@media(max-width:420px){.head{box-shadow:0 7px 18px #1d2f4922}}
 
 </style></head><body><main class="wrap">
 <header class="head"><h1>دفتر حساب مغازه</h1><div class="muted">ثبت دخل، هزینه، حضور و دستمزد شرکا</div></header>
