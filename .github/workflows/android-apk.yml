@@ -51,15 +51,15 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV, 'SIGNING_STORE_PASSWORD=' + bundle.storePassword + '\nSIGNING_KEY_ALIAS=' + bundle.keyAlias + '\nSIGNING_KEY_PASSWORD=' + bundle.keyPassword + '\n');
           const gradlePath = 'android/app/build.gradle';
           let gradle = fs.readFileSync(gradlePath, 'utf8');
-          gradle = gradle.replace(/versionCode\\s+\\d+/, 'versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")');
-          gradle = gradle.replace(/versionName\\s+"[^"]+"/, 'versionName "1.0.' + (process.env.GITHUB_RUN_NUMBER || '1') + '"');
+          gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")');
+          gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.' + (process.env.GITHUB_RUN_NUMBER || '1') + '"');
           fs.writeFileSync(gradlePath, gradle);
           NODE
           node <<'NODE'
           const sharp = require('sharp');
           const fs = require('fs');
           const svg = fs.readFileSync('icon.svg', 'utf8');
-          const match = svg.match(/(?:xlink:)?href=["']data:image\\/(?:jpeg|png|webp);base64,([^"']+)["']/i);
+          const match = svg.match(/(?:xlink:)?href=["']data:image[/](?:jpeg|png|webp);base64,([^"']+)["']/i);
           if (!match) throw new Error('Approved book image was not found inside icon.svg');
           const bookImage = Buffer.from(match[1], 'base64');
           const sizes = {mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192};
