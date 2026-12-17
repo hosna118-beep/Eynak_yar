@@ -359,22 +359,18 @@ async function downloadBackup(){
  const file=e.target.files&&e.target.files[0];if(!file)return;
  const reader=new FileReader();
  reader.onload=()=>{
+  let oldDb=null,oldStored=null,committed=false;
   try{
    const raw=JSON.parse(reader.result);
    const current=Array.isArray(raw.sales)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
    const legacy=!current&&Array.isArray(raw.days)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
    if(!current&&!legacy)throw new Error('ساختار فایل پشتیبان شناخته نشد');
-   let next;
+   // Keep a recoverable copy of the data currently on this phone before changing anything.
+   oldDb=db;oldStored=localStorage.getItem(KEY);
+   let restored;
    if(current){
-    // Preserve the original current-format backup exactly; do not rebuild or discard record fields.
-    next={...raw,
-     sales:raw.sales,
-     expenses:raw.expenses,
-     attendance:raw.attendance,
-     people:raw.people,
-     withdrawals:Array.isArray(raw.withdrawals)?raw.withdrawals:[],
-     additions:Array.isArray(raw.additions)?raw.additions:[]
-    };
+    // Match the original working restore path: use the backup object itself without remapping its records.
+    restored=raw;
    }else{
     const oldPeople=raw.people||[];
     const people=[0,1].map(i=>{
@@ -387,13 +383,10 @@ async function downloadBackup(){
      const byId=oldPeople.findIndex(p=>p&&p.id===v);
      if(byId>=0)return Math.min(1,byId);
      if(v===0||v===1)return v;
-     if(typeof v==='string'){
-      const byName=oldPeople.findIndex(p=>p&&p.name===v);
-      if(byName>=0)return Math.min(1,byName);
-     }
+     if(typeof v==='string'){const byName=oldPeople.findIndex(p=>p&&p.name===v);if(byName>=0)return Math.min(1,byName);}
      return 0;
     };
-    next={...raw,
+    restored={...raw,
      sales:raw.days.map(x=>({...x,id:x.id??id(),date:x.date||x.day||x.jdate,cash:n(x.cash??x.cashAmount),card:n(x.card??x.cardAmount),cashNote:x.cashNote||x.note||x.description||''})),
      expenses:raw.expenses.map(x=>({...x,id:x.id??id(),date:x.date||x.day||x.jdate,type:x.type||x.title||'هزینه',amount:n(x.amount),note:x.note||x.description||'',paidBy:x.paidBy==null||x.paidBy===''?null:personIndex(x.paidBy)})),
      attendance:raw.attendance.map(x=>({...x,id:x.id??id(),person:personIndex(x.person??x.personId),date:x.date||x.day||x.jdate,hours:n(x.hours??x.totalHours)||(x.mode==='day'?8:0),mode:x.mode==='day'?'day':'total'})),
@@ -402,18 +395,22 @@ async function downloadBackup(){
      additions:Array.isArray(raw.additions)?raw.additions.map(x=>({...x,id:x.id??id(),person:personIndex(x.person??x.personId),amount:n(x.amount)})):[]
     };
    }
-   const counts={sales:next.sales.length,expenses:next.expenses.length,attendance:next.attendance.length,withdrawals:next.withdrawals.length,additions:next.additions.length};
-   if(!confirm('تعداد سوابق شناسایی‌شده در فایل:\nدخل: '+counts.sales+'\nهزینه: '+counts.expenses+'\nحضور: '+counts.attendance+'\nبرداشت: '+counts.withdrawals+'\nاضافه به شرکا: '+counts.additions+'\n\nاطلاعات فعلی با این پشتیبان جایگزین شود؟'))return;
-   const serialized=JSON.stringify(next);
-   localStorage.setItem(KEY,serialized);
+   const counts={sales:restored.sales.length,expenses:restored.expenses.length,attendance:restored.attendance.length,withdrawals:Array.isArray(restored.withdrawals)?restored.withdrawals.length:0,additions:Array.isArray(restored.additions)?restored.additions.length:0};
+   if(!confirm('تعداد سوابق فایل پشتیبان:\nدخل: '+counts.sales+'\nهزینه: '+counts.expenses+'\nحضور: '+counts.attendance+'\nبرداشت: '+counts.withdrawals+'\nاضافه به شرکا: '+counts.additions+'\n\nاطلاعات فعلی با این فایل جایگزین شود؟'))return;
+   db=restored;
+   persist();
+   committed=true;
    const check=JSON.parse(localStorage.getItem(KEY)||'null');
-   if(!check||!Array.isArray(check.sales)||check.sales.length!==counts.sales||!Array.isArray(check.expenses)||check.expenses.length!==counts.expenses||!Array.isArray(check.attendance)||check.attendance.length!==counts.attendance)throw new Error('تأیید ذخیره‌سازی کامل انجام نشد. فایل پشتیبان اصلی را نگه دار.');
+   if(!check||!Array.isArray(check.sales)||check.sales.length!==counts.sales||!Array.isArray(check.expenses)||check.expenses.length!==counts.expenses||!Array.isArray(check.attendance)||check.attendance.length!==counts.attendance)throw new Error('تعداد سوابق ذخیره‌شده با فایل برابر نیست؛ اطلاعات قبلی بازگردانده شد.');
    db=check;fillPeople();renderAll();
-   alert('بازیابی و ذخیره تأیید شد.\nدخل: '+counts.sales+' | هزینه: '+counts.expenses+' | حضور: '+counts.attendance);
-  }catch(err){alert('بازیابی انجام نشد: '+(err&&err.message?err.message:'فایل پشتیبان قابل خواندن نیست'))}
-  finally{e.target.value=''}
+   alert('بازیابی انجام شد و تعداد سوابق ذخیره‌شده بررسی شد.\nدخل: '+counts.sales+' | هزینه: '+counts.expenses+' | حضور: '+counts.attendance);
+  }catch(err){
+   if(oldDb){db=oldDb;try{if(oldStored===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,oldStored);fillPeople();renderAll();}catch{}}
+   alert('بازیابی انجام نشد: '+(err&&err.message?err.message:'فایل پشتیبان قابل خواندن نیست'));
+  }finally{e.target.value=''}
  };
  reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود.');
  reader.readAsText(file);
-}function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
+}
+function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
 </script></body></html>
