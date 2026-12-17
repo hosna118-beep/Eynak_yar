@@ -373,6 +373,10 @@ async function downloadBackup(){
     return {name:p.name||(i===0?'کامل':'بهنام'),mode,rate:mode==='daily'?daily:hourly};
    });
    const personIndex=v=>{
+    if(isLegacy){
+     const legacyId=oldPeople.findIndex(p=>p&&p.id===v);
+     if(legacyId>=0)return Math.min(1,legacyId);
+    }
     if(v===0||v===1)return v;
     const byId=oldPeople.findIndex(p=>p&&p.id===v);
     if(byId>=0)return Math.min(1,byId);
