@@ -1,0 +1,19 @@
+{
+  "name": "دفتر حساب مغازه",
+  "short_name": "دفتر حساب",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./?v=20261217-2",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f4",
+  "theme_color": "#173b35",
+  "icons": [
+    {
+      "src": "./icon.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
