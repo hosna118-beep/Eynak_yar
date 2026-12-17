@@ -43,10 +43,10 @@ jobs:
           const bundle = JSON.parse(process.env.ANDROID_SIGNING_BUNDLE || '{}');
           if (!bundle.keystoreBase64 || !bundle.storePassword || !bundle.keyAlias || !bundle.keyPassword) throw new Error('ANDROID_SIGNING_BUNDLE secret is missing or invalid');
           fs.writeFileSync('android/app/release.keystore', Buffer.from(bundle.keystoreBase64, 'base64'));
-          fs.writeFileSync('android/keystore.properties', ['storeFile=release.keystore', 'storePassword=' + bundle.storePassword, 'keyAlias=' + bundle.keyAlias, 'keyPassword=' + bundle.keyPassword].join('\n') + '\n');
+          fs.appendFileSync(process.env.GITHUB_ENV, 'SIGNING_STORE_PASSWORD=' + bundle.storePassword + '\nSIGNING_KEY_ALIAS=' + bundle.keyAlias + '\nSIGNING_KEY_PASSWORD=' + bundle.keyPassword + '\n');
           const gradlePath = 'android/app/build.gradle';
           let gradle = fs.readFileSync(gradlePath, 'utf8');
-          gradle = gradle.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            def props = new Properties()\n            props.load(new FileInputStream(rootProject.file("keystore.properties")))\n            storeFile file(props["storeFile"])\n            storePassword props["storePassword"]\n            keyAlias props["keyAlias"]\n            keyPassword props["keyPassword"]\n        }\n    }');
+          gradle = gradle.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            storeFile file("release.keystore")\n            storeType "PKCS12"\n            storePassword System.getenv("SIGNING_STORE_PASSWORD")\n            keyAlias System.getenv("SIGNING_KEY_ALIAS")\n            keyPassword System.getenv("SIGNING_KEY_PASSWORD")\n        }\n    }');
           gradle = gradle.replace(/buildTypes\s*\{\s*release\s*\{/, function(m) { return m + '\n            signingConfig signingConfigs.release'; });
           gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")');
           gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.' + (process.env.GITHUB_RUN_NUMBER || '1') + '"');
@@ -159,19 +159,23 @@ jobs:
               }
           }
           JAVA
-      - name: Build signed release APK with dependency retry
+      - name: Verify signing key and build signed release APK
+        env:
+          SIGNING_STORE_PASSWORD: ${{ env.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ env.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ env.SIGNING_KEY_PASSWORD }}
         run: |
+          set -e
+          keytool -importkeystore -noprompt \
+            -srckeystore android/app/release.keystore -srcstoretype PKCS12 \
+            -srcstorepass "$SIGNING_STORE_PASSWORD" -srcalias "$SIGNING_KEY_ALIAS" \
+            -srckeypass "$SIGNING_KEY_PASSWORD" \
+            -destkeystore /tmp/signing-verify.p12 -deststoretype PKCS12 \
+            -deststorepass "$SIGNING_STORE_PASSWORD" -destkeypass "$SIGNING_KEY_PASSWORD" \
+            -destalias signing-verify
           cd android
           chmod +x gradlew
-          for attempt in 1 2 3; do
-            echo "Build attempt $attempt"
-            ./gradlew --no-daemon assembleRelease && exit 0
-            if [ "$attempt" -lt 3 ]; then
-              echo "Dependency server is busy; retrying after 25 seconds..."
-              sleep 25
-            fi
-          done
-          exit 1
+          ./gradlew --no-daemon assembleRelease
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-maghaze-android-apk
