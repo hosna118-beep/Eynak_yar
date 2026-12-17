@@ -6,6 +6,7 @@ on:
       - 'biometric-entry.js'
       - 'package.json'
       - 'capacitor.config.json'
+      - 'icon.svg'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 jobs:
@@ -31,22 +32,29 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
           npm install
+          npm install --no-save sharp
           npx esbuild biometric-entry.js --bundle --format=iife --outfile=www/biometric.js
           npx cap add android
+          node <<'NODE'
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const svg = fs.readFileSync('icon.svg');
+          const sizes = {mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192};
+          (async () => {
+            for (const [density, size] of Object.entries(sizes)) {
+              const dir = `android/app/src/main/res/mipmap-${density}`;
+              fs.mkdirSync(dir, {recursive:true});
+              await sharp(svg).resize(size, size).png().toFile(`${dir}/ic_launcher.png`);
+              await sharp(svg).resize(size, size).png().toFile(`${dir}/ic_launcher_round.png`);
+              await sharp(svg).resize(size*2, size*2).png().toFile(`${dir}/ic_launcher_foreground.png`);
+            }
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/mipmap-anydpi-v26 android/app/src/main/res/values
           cat > android/app/src/main/res/drawable/daftar_launcher_foreground.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp" android:height="108dp"
-              android:viewportWidth="108" android:viewportHeight="108">
-              <path android:fillColor="#D89B2B" android:pathData="M23,18 Q23,14 28,14 L66,14 Q69,14 72,17 L88,33 Q91,36 91,40 L91,88 Q91,93 86,93 L28,93 Q23,93 23,88 Z"/>
-              <path android:fillColor="#F8E7B5" android:pathData="M29,21 L64,21 L83,40 L83,86 L29,86 Z"/>
-              <path android:fillColor="#E8C875" android:pathData="M64,21 L64,40 L83,40 Z"/>
-              <path android:fillColor="#243B59" android:pathData="M36,29 L36,79 L40,79 L40,29 Z"/>
-              <path android:fillColor="#263F5C" android:pathData="M47,47 L74,47 L74,51 L47,51 Z M47,56 L74,56 L74,60 L47,60 Z"/>
-              <path android:fillColor="#258D7B" android:pathData="M47,70 L54,70 L54,79 L47,79 Z M58,65 L65,65 L65,79 L58,79 Z M69,61 L76,61 L76,79 L69,79 Z"/>
-              <path android:fillColor="#F4B942" android:pathData="M18,32 A7,7 0,1 0,32 32 A7,7 0,1 0,18 32"/>
-              <path android:fillColor="#1D2F49" android:pathData="M22,32 L25,35 L30,28 L27,27 L24,32 L22,30 Z"/>
-          </vector>
+          <bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+              android:src="@mipmap/ic_launcher_foreground"
+              android:gravity="center"/>
           EOF
           cat > android/app/src/main/res/values/daftar_launcher_colors.xml <<'EOF'
           <resources><color name="daftar_launcher_bg">#1D2F49</color></resources>
