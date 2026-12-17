@@ -322,5 +322,38 @@ async function deletePrivateNote(id){if(!confirm('این یادداشت حذف �
 function renderPrivateNotes(){document.getElementById('privateNotesList').innerHTML=privateNotes.map(x=>'<div class="item"><div><b>'+esc(x.title||'بدون عنوان')+'</b><small style="display:block;color:#71877c">'+esc(x.date||'')+'</small><p style="white-space:pre-wrap">'+esc(x.body||'')+'</p></div><div><button onclick="editPrivateNote('+x.id+')">ویرایش</button> <button onclick="deletePrivateNote('+x.id+')">حذف</button></div></div>').join('')||'<p class="muted">هنوز یادداشتی ثبت نکرده‌ای.</p>'}
 function setupPrivateNotesGate(){let exists=!!localStorage.getItem(PRIVATE_NOTES_KEY);document.getElementById('notesGateTitle').textContent=exists?'ورود به یادداشت‌های شخصی':'تعیین رمز یادداشت‌های شخصی';document.getElementById('notesGateHint').textContent=exists?'رمز شخصی را وارد کن تا یادداشت‌ها باز شوند.':'برای بار اول یک رمز حداقل ۴ نویسه‌ای بساز و تکرار آن را وارد کن.';document.getElementById('notesConfirmWrap').classList.toggle('hide',exists)}
 
-function downloadBackup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.download='daftar-backup.json';a.click();URL.revokeObjectURL(a.href)}function restoreBackup(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.sales)||!Array.isArray(x.expenses)||!Array.isArray(x.attendance)||!Array.isArray(x.people))throw Error();if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){db=x;persist();fillPeople();renderAll();alert('بازیابی انجام شد')}}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(file)}function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
+async function downloadBackup(){
+  const json=JSON.stringify(db,null,2);
+  const fileName='daftar-backup.json';
+  try{
+    const nativeSaver=window.Capacitor?.Plugins?.BackupFile;
+    if(nativeSaver&&typeof nativeSaver.save==='function'){
+      const bytes=new TextEncoder().encode(json);
+      let binary='';
+      for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+      const result=await nativeSaver.save({fileName,data:btoa(binary)});
+      if(result?.saved)alert('پشتیبان با موفقیت در محل انتخاب‌شده ذخیره شد.');
+      else alert('ذخیره پشتیبان لغو شد.');
+      return;
+    }
+    if(window.showSaveFilePicker){
+      const handle=await window.showSaveFilePicker({suggestedName:fileName,types:[{description:'فایل پشتیبان دفتر حساب',accept:{'application/json':['.json']}}]});
+      const writable=await handle.createWritable();
+      await writable.write(new Blob([json],{type:'application/json'}));
+      await writable.close();
+      alert('پشتیبان با موفقیت ذخیره شد.');
+      return;
+    }
+    const blob=new Blob([json],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=fileName;a.style.display='none';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    alert('در صورت نمایش پنجره ذخیره، پوشه موردنظر را انتخاب و تأیید کن. اگر پنجره باز نشد، دانلودها را بررسی کن.');
+  }catch(error){
+    if(error?.name==='AbortError')return;
+    alert('ذخیره پشتیبان انجام نشد. دوباره تلاش کن. '+(error?.message||''));
+  }
+}function restoreBackup(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.sales)||!Array.isArray(x.expenses)||!Array.isArray(x.attendance)||!Array.isArray(x.people))throw Error();if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){db=x;persist();fillPeople();renderAll();alert('بازیابی انجام شد')}}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(file)}function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
 </script></body></html>
