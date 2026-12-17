@@ -175,10 +175,10 @@ jobs:
           test -f "$UNSIGNED"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -p 4 "$UNSIGNED" "$ALIGNED"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
-            --ks app/release.keystore --ks-type PKCS12 \
-            --ks-key-alias "$SIGNING_KEY_ALIAS" \
+            --ks /tmp/signing-verify.p12 --ks-type PKCS12 \
+            --ks-key-alias signing-verify \
             --ks-pass env:SIGNING_STORE_PASSWORD \
-            --key-pass env:SIGNING_KEY_PASSWORD \
+            --key-pass env:SIGNING_STORE_PASSWORD \
             --out "$SIGNED" "$ALIGNED"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$SIGNED"
       - uses: actions/upload-artifact@v4
