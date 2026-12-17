@@ -29,6 +29,8 @@ jobs:
         run: |
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Prepare web app
+        env:
+          ANDROID_SIGNING_BUNDLE: ${{ secrets.ANDROID_SIGNING_BUNDLE }}
         run: |
           mkdir -p www
           cp index.html www/index.html
@@ -36,6 +38,21 @@ jobs:
           npm install --no-save sharp
           npx esbuild biometric-entry.js --bundle --format=iife --outfile=www/biometric.js
           npx cap add android
+          node <<'NODE'
+          const fs = require('fs');
+          const bundle = JSON.parse(process.env.ANDROID_SIGNING_BUNDLE || '{}');
+          if (!bundle.keystoreBase64 || !bundle.storePassword || !bundle.keyAlias || !bundle.keyPassword) throw new Error('ANDROID_SIGNING_BUNDLE secret is missing or invalid');
+          fs.writeFileSync('android/app/release.keystore', Buffer.from(bundle.keystoreBase64, 'base64'));
+          fs.writeFileSync('android/keystore.properties', ['storeFile=release.keystore', 'storePassword=' + bundle.storePassword, 'keyAlias=' + bundle.keyAlias, 'keyPassword=' + bundle.keyPassword].join('\n') + '\n');
+          const gradlePath = 'android/app/build.gradle';
+          let gradle = fs.readFileSync(gradlePath, 'utf8');
+          gradle = gradle.replace(/android\s*\{/, 'android {\n    signingConfigs {\n        release {\n            def props = new Properties()\n            props.load(new FileInputStream(rootProject.file("keystore.properties")))\n            storeFile file(props["storeFile"])\n            storePassword props["storePassword"]\n            keyAlias props["keyAlias"]\n            keyPassword props["keyPassword"]\n        }\n    }');
+          gradle = gradle.replace(/buildTypes\s*\{\s*release\s*\{/, function(m) { return m + '\n            signingConfig signingConfigs.release'; });
+          gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")');
+          gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.' + (process.env.GITHUB_RUN_NUMBER || '1') + '"');
+          if (!gradle.includes('signingConfig signingConfigs.release')) throw new Error('Could not attach release signing config');
+          fs.writeFileSync(gradlePath, gradle);
+          NODE
           node <<'NODE'
           const sharp = require('sharp');
           const fs = require('fs');
@@ -68,9 +85,9 @@ jobs:
           EOF
           cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           npx cap sync android
-          mkdir -p android/app/src/main/java/ir/baran/daftar3
-          cat > android/app/src/main/java/ir/baran/daftar3/BackupFilePlugin.java <<'JAVA'
-          package ir.baran.daftar3;
+          mkdir -p android/app/src/main/java/ir/baran/daftar4
+          cat > android/app/src/main/java/ir/baran/daftar4/BackupFilePlugin.java <<'JAVA'
+          package ir.baran.daftar4;
 
           import android.app.Activity;
           import android.content.Intent;
@@ -129,8 +146,8 @@ jobs:
               }
           }
           JAVA
-          cat > android/app/src/main/java/ir/baran/daftar3/MainActivity.java <<'JAVA'
-          package ir.baran.daftar3;
+          cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
+          package ir.baran.daftar4;
 
           import com.getcapacitor.BridgeActivity;
 
@@ -142,13 +159,13 @@ jobs:
               }
           }
           JAVA
-      - name: Build debug APK with dependency retry
+      - name: Build signed release APK with dependency retry
         run: |
           cd android
           chmod +x gradlew
           for attempt in 1 2 3; do
             echo "Build attempt $attempt"
-            ./gradlew --no-daemon assembleDebug && exit 0
+            ./gradlew --no-daemon assembleRelease && exit 0
             if [ "$attempt" -lt 3 ]; then
               echo "Dependency server is busy; retrying after 25 seconds..."
               sleep 25
@@ -158,5 +175,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: daftar-maghaze-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14
