@@ -160,10 +160,6 @@ jobs:
           }
           JAVA
       - name: Verify signing key and build signed release APK
-        env:
-          SIGNING_STORE_PASSWORD: ${{ env.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ env.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ env.SIGNING_KEY_PASSWORD }}
         run: |
           set -e
           keytool -importkeystore -noprompt \
