@@ -8,6 +8,7 @@ on:
       - 'package.json'
       - 'capacitor.config.json'
       - 'icon.svg'
+      - 'report-details.js'
       - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 jobs:
@@ -34,6 +35,8 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/index.html
+          cp report-details.js www/report-details.js
+          node -e "const fs=require('fs');const p='www/index.html';let h=fs.readFileSync(p,'utf8');if(!h.includes('report-details.js'))h=h.replace('</body>','<script src=\"report-details.js\"></script></body>');fs.writeFileSync(p,h)"
           npm install
           npm install --no-save sharp
           npx esbuild biometric-entry.js --bundle --format=iife --outfile=www/biometric.js
