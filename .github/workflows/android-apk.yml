@@ -15,6 +15,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -171,6 +172,7 @@ jobs:
           }
           JAVA
       - name: Build and manually sign release APK
+        timeout-minutes: 25
         run: |
           set -e
           keytool -importkeystore -noprompt \
@@ -182,7 +184,7 @@ jobs:
             -destalias signing-verify
           cd android
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon --console=plain --stacktrace --info --max-workers=2 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 assembleRelease
           UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
           ALIGNED="/tmp/app-release-aligned.apk"
           SIGNED="app/build/outputs/apk/release/app-release.apk"
