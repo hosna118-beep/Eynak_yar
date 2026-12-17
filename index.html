@@ -355,5 +355,68 @@ async function downloadBackup(){
     if(error?.name==='AbortError')return;
     alert('ذخیره پشتیبان انجام نشد. دوباره تلاش کن. '+(error?.message||''));
   }
-}function restoreBackup(e){let file=e.target.files[0];if(!file)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.sales)||!Array.isArray(x.expenses)||!Array.isArray(x.attendance)||!Array.isArray(x.people))throw Error();if(confirm('اطلاعات فعلی با پشتیبان جایگزین شود؟')){db=x;persist();fillPeople();renderAll();alert('بازیابی انجام شد')}}catch{alert('فایل پشتیبان معتبر نیست')}};r.readAsText(file)}function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
+}function restoreBackup(e){
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const raw=JSON.parse(reader.result);
+   const isCurrent=Array.isArray(raw.sales)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
+   const isLegacy=Array.isArray(raw.days)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
+   if(!isCurrent&&!isLegacy)throw new Error('ساختار فایل پشتیبان شناخته نشد');
+   const oldPeople=Array.isArray(raw.people)?raw.people:[];
+   const people=[0,1].map(i=>{
+    const p=oldPeople[i]||{};
+    if(isCurrent)return {name:p.name||(i===0?'کامل':'بهنام'),mode:p.mode==='daily'?'daily':'hourly',rate:n(p.rate)};
+    const daily=n(p.dayRate),hourly=n(p.hourRate);
+    const mode=daily>0&&hourly===0?'daily':'hourly';
+    return {name:p.name||(i===0?'کامل':'بهنام'),mode,rate:mode==='daily'?daily:hourly};
+   });
+   const personIndex=v=>{
+    if(v===0||v===1)return v;
+    const byId=oldPeople.findIndex(p=>p&&p.id===v);
+    if(byId>=0)return Math.min(1,byId);
+    if(typeof v==='string'){
+     const byName=oldPeople.findIndex(p=>p&&p.name===v);
+     if(byName>=0)return Math.min(1,byName);
+    }
+    return 0;
+   };
+   const sales=(isCurrent?raw.sales:raw.days).map(x=>({
+    id:x.id??id(),date:x.date,cash:n(x.cash),card:n(x.card),
+    cashNote:x.cashNote||x.note||x.description||''
+   }));
+   const expenses=raw.expenses.map(x=>({
+    id:x.id??id(),date:x.date,type:x.type||x.title||'هزینه',
+    amount:n(x.amount),note:x.note||x.description||'',
+    paidBy:x.paidBy===null||x.paidBy===undefined||x.paidBy===''?null:personIndex(x.paidBy)
+   }));
+   const attendance=raw.attendance.map(x=>({
+    ...x,id:x.id??id(),person:personIndex(x.person),
+    date:x.date,hours:n(x.hours)||(x.mode==='day'?8:0),
+    mode:x.mode==='day'?'day':'total',
+    morningHours:x.morningHours===undefined?undefined:n(x.morningHours),
+    eveningHours:x.eveningHours===undefined?undefined:n(x.eveningHours)
+   }));
+   const next={
+    ...raw,sales,expenses,attendance,people,
+    withdrawals:Array.isArray(raw.withdrawals)?raw.withdrawals.map(x=>({...x,id:x.id??id(),person:personIndex(x.person),amount:n(x.amount)})):[],
+    additions:Array.isArray(raw.additions)?raw.additions.map(x=>({...x,id:x.id??id(),person:personIndex(x.person),amount:n(x.amount)})):[],
+    adjustmentsByYear:raw.adjustmentsByYear||{}
+   };
+   const counts={sales:sales.length,expenses:expenses.length,attendance:attendance.length,withdrawals:next.withdrawals.length,additions:next.additions.length};
+   const total=Object.values(counts).reduce((a,b)=>a+b,0);
+   if(!confirm('تعداد سوابق شناسایی‌شده در فایل:\nدخل: '+counts.sales+'\nهزینه: '+counts.expenses+'\nحضور: '+counts.attendance+'\nبرداشت: '+counts.withdrawals+'\nاضافه به شرکا: '+counts.additions+'\n\nاطلاعات فعلی با این پشتیبان جایگزین شود؟'))return;
+   const serialized=JSON.stringify(next);
+   localStorage.setItem(KEY,serialized);
+   const check=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(!check||!Array.isArray(check.sales)||check.sales.length!==counts.sales||!Array.isArray(check.expenses)||check.expenses.length!==counts.expenses)throw new Error('ذخیره‌سازی کامل تأیید نشد؛ اطلاعات قبلی در حافظه برنامه حفظ نشده است. فایل پشتیبان را نگه دار.');
+   db=check;fillPeople();renderAll();
+   alert('بازیابی و ذخیره تأیید شد.\nدخل: '+counts.sales+' | هزینه: '+counts.expenses+' | حضور: '+counts.attendance);
+  }catch(err){alert('بازیابی انجام نشد: '+(err&&err.message?err.message:'فایل پشتیبان قابل خواندن نیست'))}
+  finally{e.target.value=''}
+ };
+ reader.onerror=()=>alert('خواندن فایل پشتیبان ناموفق بود.');
+ reader.readAsText(file);
+}function init(){let now=new Date(),yearEl=document.getElementById('ryear'),monthEl=document.getElementById('rmonth');let y=Number(new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric'}).format(now));if(!Number.isFinite(y)||y<1300||y>1600)y=1405;if(Array.from(yearEl.options).some(o=>o.value===String(y)))yearEl.value=String(y);monthEl.value='all';let d=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);setupPicker('s',d);initAttendanceDateSelects();setupPicker('a',d);setupPicker('e',d);setupPicker('w',d);setupPicker('x',d);document.getElementById('adjustYear').value=String(y);loadAdjustmentYear();setupPrivateNotesGate();fillPeople();renderAll();initAppLock()}init();
 </script></body></html>
