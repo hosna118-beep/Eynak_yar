@@ -64,12 +64,18 @@ jobs:
           const bookImage = Buffer.from(match[1], 'base64');
           const sizes = {mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192};
           (async () => {
+            const normalized = await sharp(bookImage, {failOn:'none'})
+              .rotate()
+              .resize(512, 512, {fit:'contain', background:'#1D2F49'})
+              .png()
+              .toBuffer();
             for (const [density, size] of Object.entries(sizes)) {
               const dir = `android/app/src/main/res/mipmap-${density}`;
               fs.mkdirSync(dir, {recursive:true});
-              await sharp(bookImage).resize(size, size, {fit:'contain'}).png().toFile(`${dir}/ic_launcher.png`);
-              await sharp(bookImage).resize(size, size, {fit:'contain'}).png().toFile(`${dir}/ic_launcher_round.png`);
-              await sharp(bookImage).resize(size*2, size*2, {fit:'contain'}).png().toFile(`${dir}/ic_launcher_foreground.png`);
+              for (const [name, dimension] of [['ic_launcher.png',size],['ic_launcher_round.png',size],['ic_launcher_foreground.png',size*2]]) {
+                const png = await sharp(normalized, {failOn:'none'}).resize(dimension, dimension, {fit:'contain', background:'#1D2F49'}).png().toBuffer();
+                fs.writeFileSync(`${dir}/${name}`, png);
+              }
             }
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
