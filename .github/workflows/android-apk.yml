@@ -53,15 +53,18 @@ jobs:
           node <<'NODE'
           const sharp = require('sharp');
           const fs = require('fs');
-          const svg = fs.readFileSync('icon.svg');
+          const svg = fs.readFileSync('icon.svg', 'utf8');
+          const match = svg.match(/(?:xlink:)?href=["']data:image\\/(?:jpeg|png|webp);base64,([^"']+)["']/i);
+          if (!match) throw new Error('Approved book image was not found inside icon.svg');
+          const bookImage = Buffer.from(match[1], 'base64');
           const sizes = {mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192};
           (async () => {
             for (const [density, size] of Object.entries(sizes)) {
               const dir = `android/app/src/main/res/mipmap-${density}`;
               fs.mkdirSync(dir, {recursive:true});
-              await sharp(svg).resize(size, size).png().toFile(`${dir}/ic_launcher.png`);
-              await sharp(svg).resize(size, size).png().toFile(`${dir}/ic_launcher_round.png`);
-              await sharp(svg).resize(size*2, size*2).png().toFile(`${dir}/ic_launcher_foreground.png`);
+              await sharp(bookImage).resize(size, size, {fit:'contain'}).png().toFile(`${dir}/ic_launcher.png`);
+              await sharp(bookImage).resize(size, size, {fit:'contain'}).png().toFile(`${dir}/ic_launcher_round.png`);
+              await sharp(bookImage).resize(size*2, size*2, {fit:'contain'}).png().toFile(`${dir}/ic_launcher_foreground.png`);
             }
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
