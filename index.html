@@ -361,60 +361,53 @@ async function downloadBackup(){
  reader.onload=()=>{
   try{
    const raw=JSON.parse(reader.result);
-   const isCurrent=Array.isArray(raw.sales)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
-   const isLegacy=Array.isArray(raw.days)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
-   if(!isCurrent&&!isLegacy)throw new Error('ساختار فایل پشتیبان شناخته نشد');
-   const oldPeople=Array.isArray(raw.people)?raw.people:[];
-   const people=[0,1].map(i=>{
-    const p=oldPeople[i]||{};
-    if(isCurrent)return {name:p.name||(i===0?'کامل':'بهنام'),mode:p.mode==='daily'?'daily':'hourly',rate:n(p.rate)};
-    const daily=n(p.dayRate),hourly=n(p.hourRate);
-    const mode=daily>0&&hourly===0?'daily':'hourly';
-    return {name:p.name||(i===0?'کامل':'بهنام'),mode,rate:mode==='daily'?daily:hourly};
-   });
-   const personIndex=v=>{
-    if(isLegacy){
-     const legacyId=oldPeople.findIndex(p=>p&&p.id===v);
-     if(legacyId>=0)return Math.min(1,legacyId);
-    }
-    if(v===0||v===1)return v;
-    const byId=oldPeople.findIndex(p=>p&&p.id===v);
-    if(byId>=0)return Math.min(1,byId);
-    if(typeof v==='string'){
-     const byName=oldPeople.findIndex(p=>p&&p.name===v);
-     if(byName>=0)return Math.min(1,byName);
-    }
-    return 0;
-   };
-   const sales=(isCurrent?raw.sales:raw.days).map(x=>({
-    id:x.id??id(),date:x.date,cash:n(x.cash),card:n(x.card),
-    cashNote:x.cashNote||x.note||x.description||''
-   }));
-   const expenses=raw.expenses.map(x=>({
-    id:x.id??id(),date:x.date,type:x.type||x.title||'هزینه',
-    amount:n(x.amount),note:x.note||x.description||'',
-    paidBy:x.paidBy===null||x.paidBy===undefined||x.paidBy===''?null:personIndex(x.paidBy)
-   }));
-   const attendance=raw.attendance.map(x=>({
-    ...x,id:x.id??id(),person:personIndex(x.person),
-    date:x.date,hours:n(x.hours)||(x.mode==='day'?8:0),
-    mode:x.mode==='day'?'day':'total',
-    morningHours:x.morningHours===undefined?undefined:n(x.morningHours),
-    eveningHours:x.eveningHours===undefined?undefined:n(x.eveningHours)
-   }));
-   const next={
-    ...raw,sales,expenses,attendance,people,
-    withdrawals:Array.isArray(raw.withdrawals)?raw.withdrawals.map(x=>({...x,id:x.id??id(),person:personIndex(x.person),amount:n(x.amount)})):[],
-    additions:Array.isArray(raw.additions)?raw.additions.map(x=>({...x,id:x.id??id(),person:personIndex(x.person),amount:n(x.amount)})):[],
-    adjustmentsByYear:raw.adjustmentsByYear||{}
-   };
-   const counts={sales:sales.length,expenses:expenses.length,attendance:attendance.length,withdrawals:next.withdrawals.length,additions:next.additions.length};
-   const total=Object.values(counts).reduce((a,b)=>a+b,0);
+   const current=Array.isArray(raw.sales)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
+   const legacy=!current&&Array.isArray(raw.days)&&Array.isArray(raw.expenses)&&Array.isArray(raw.attendance)&&Array.isArray(raw.people);
+   if(!current&&!legacy)throw new Error('ساختار فایل پشتیبان شناخته نشد');
+   let next;
+   if(current){
+    // Preserve the original current-format backup exactly; do not rebuild or discard record fields.
+    next={...raw,
+     sales:raw.sales,
+     expenses:raw.expenses,
+     attendance:raw.attendance,
+     people:raw.people,
+     withdrawals:Array.isArray(raw.withdrawals)?raw.withdrawals:[],
+     additions:Array.isArray(raw.additions)?raw.additions:[]
+    };
+   }else{
+    const oldPeople=raw.people||[];
+    const people=[0,1].map(i=>{
+     const p=oldPeople[i]||{};
+     const daily=n(p.dayRate),hourly=n(p.hourRate);
+     const mode=daily>0&&hourly===0?'daily':'hourly';
+     return {...p,name:p.name||(i===0?'کامل':'بهنام'),mode,rate:mode==='daily'?daily:hourly};
+    });
+    const personIndex=v=>{
+     const byId=oldPeople.findIndex(p=>p&&p.id===v);
+     if(byId>=0)return Math.min(1,byId);
+     if(v===0||v===1)return v;
+     if(typeof v==='string'){
+      const byName=oldPeople.findIndex(p=>p&&p.name===v);
+      if(byName>=0)return Math.min(1,byName);
+     }
+     return 0;
+    };
+    next={...raw,
+     sales:raw.days.map(x=>({...x,id:x.id??id(),date:x.date||x.day||x.jdate,cash:n(x.cash??x.cashAmount),card:n(x.card??x.cardAmount),cashNote:x.cashNote||x.note||x.description||''})),
+     expenses:raw.expenses.map(x=>({...x,id:x.id??id(),date:x.date||x.day||x.jdate,type:x.type||x.title||'هزینه',amount:n(x.amount),note:x.note||x.description||'',paidBy:x.paidBy==null||x.paidBy===''?null:personIndex(x.paidBy)})),
+     attendance:raw.attendance.map(x=>({...x,id:x.id??id(),person:personIndex(x.person??x.personId),date:x.date||x.day||x.jdate,hours:n(x.hours??x.totalHours)||(x.mode==='day'?8:0),mode:x.mode==='day'?'day':'total'})),
+     people,
+     withdrawals:Array.isArray(raw.withdrawals)?raw.withdrawals.map(x=>({...x,id:x.id??id(),person:personIndex(x.person??x.personId),amount:n(x.amount)})):[],
+     additions:Array.isArray(raw.additions)?raw.additions.map(x=>({...x,id:x.id??id(),person:personIndex(x.person??x.personId),amount:n(x.amount)})):[]
+    };
+   }
+   const counts={sales:next.sales.length,expenses:next.expenses.length,attendance:next.attendance.length,withdrawals:next.withdrawals.length,additions:next.additions.length};
    if(!confirm('تعداد سوابق شناسایی‌شده در فایل:\nدخل: '+counts.sales+'\nهزینه: '+counts.expenses+'\nحضور: '+counts.attendance+'\nبرداشت: '+counts.withdrawals+'\nاضافه به شرکا: '+counts.additions+'\n\nاطلاعات فعلی با این پشتیبان جایگزین شود؟'))return;
    const serialized=JSON.stringify(next);
    localStorage.setItem(KEY,serialized);
    const check=JSON.parse(localStorage.getItem(KEY)||'null');
-   if(!check||!Array.isArray(check.sales)||check.sales.length!==counts.sales||!Array.isArray(check.expenses)||check.expenses.length!==counts.expenses)throw new Error('ذخیره‌سازی کامل تأیید نشد؛ اطلاعات قبلی در حافظه برنامه حفظ نشده است. فایل پشتیبان را نگه دار.');
+   if(!check||!Array.isArray(check.sales)||check.sales.length!==counts.sales||!Array.isArray(check.expenses)||check.expenses.length!==counts.expenses||!Array.isArray(check.attendance)||check.attendance.length!==counts.attendance)throw new Error('تأیید ذخیره‌سازی کامل انجام نشد. فایل پشتیبان اصلی را نگه دار.');
    db=check;fillPeople();renderAll();
    alert('بازیابی و ذخیره تأیید شد.\nدخل: '+counts.sales+' | هزینه: '+counts.expenses+' | حضور: '+counts.attendance);
   }catch(err){alert('بازیابی انجام نشد: '+(err&&err.message?err.message:'فایل پشتیبان قابل خواندن نیست'))}
