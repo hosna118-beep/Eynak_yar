@@ -292,6 +292,7 @@ function getExportSummaryData(){
 }
 window.getExportSummaryData=getExportSummaryData;
 async function exportCSV(){
+ try{
 const includeDetails=confirm('نوع گزارش را انتخاب کن:\n«تأیید» = با جزئیات کامل (ریز دخل، هزینه، حضور، برداشت و اضافه شرکا)\n«لغو» = خلاصه فقط شامل مجموع نقدی، مجموع کارت‌خوان، مجموع برداشت‌ها، ساعات حضور هر نفر و حق نهایی هر نفر.');
 let f=currentFilter(),sales=db.sales.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),expenses=db.expenses.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),attendance=db.attendance.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),withdrawals=db.withdrawals.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),additions=(db.additions||[]).filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date));
 let dates=[...new Set([...sales,...expenses,...attendance,...withdrawals,...additions].map(x=>x.date))].sort();
@@ -331,6 +332,7 @@ const XLSX=window.XLSX;
  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=fileName;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
  alert('فایل Excel ساخته شد؛ پوشه دانلودها را بررسی کن.');
+ }catch(error){alert('ساخت یا ذخیره فایل Excel انجام نشد: '+(error?.message||'خطای نامشخص'))}
 }
 
 const APP_LOCK_HASH='daftar_app_lock_hash_v1',APP_LOCK_SALT='daftar_app_lock_salt_v1',APP_BIOMETRIC='daftar_app_biometric_v1';
