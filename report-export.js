@@ -4,7 +4,7 @@ function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function makeTable(title,headers,rows){return '<section class="sheet"><h2>'+safe(title)+'</h2><table><thead><tr>'+headers.map(x=>'<th>'+safe(x)+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(x=>'<td>'+safe(x??'')+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="empty">موردی ثبت نشده است.</td></tr>')+'</tbody></table></section>';}
 function exportPDF(){
  try{
-  const includeDetails=confirm('برای خروجی با جزئیات «تأیید» را بزن؛ برای خروجی خلاصه «لغو» را بزن.');
+  const includeDetails=confirm('نوع گزارش را انتخاب کن:\n«تأیید» = با جزئیات کامل (ریز دخل، هزینه، حضور، برداشت و اضافه شرکا)\n«لغو» = خلاصه فقط شامل مجموع نقدی، مجموع کارت‌خوان، مجموع برداشت‌ها، ساعات حضور هر نفر و حق نهایی هر نفر.');
   if(typeof window.getExportSummaryData!=='function')throw new Error('اطلاعات خلاصه گزارش آماده نیست؛ صفحه را دوباره باز کن.');
   const report=getExportSummaryData(),period=report.period;
   const summaryTable=makeTable('خلاصه گزارش',['عنوان','مقدار'],report.rows);
