@@ -194,7 +194,8 @@ jobs:
               @PluginMethod
               public void save(PluginCall call) {
                   String html = call.getString("html", "");
-                  if (html.trim().isEmpty()) { call.reject("محتوای گزارش خالی است"); return; }
+                  String visibleText = html.replaceAll("(?is)<script[^>]*>.*?</script>", " ").replaceAll("(?is)<style[^>]*>.*?</style>", " ").replaceAll("(?s)<[^>]*>", " ").replace("&nbsp;", " ").trim();
+                  if (html.trim().isEmpty() || visibleText.length() < 60) { call.reject("محتوای گزارش خالی یا ناقص است"); return; }
                   Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                   intent.addCategory(Intent.CATEGORY_OPENABLE);
                   intent.setType("application/pdf");
@@ -242,7 +243,7 @@ jobs:
                                   @Override
                                   public void onComplete(long requestId) {
                                       new Handler(Looper.getMainLooper()).postDelayed(
-                                          () -> writePdf(web, root, uri, call, viewWidthPx), 250);
+                                          () -> { web.requestLayout(); web.invalidate(); writePdf(web, root, uri, call, viewWidthPx); }, 500);
                                   }
                               });
                           } else {
@@ -262,7 +263,7 @@ jobs:
                       view.measure(widthSpec, heightSpec);
                       int contentHeightPx = Math.max(view.getMeasuredHeight(),
                           Math.round(view.getContentHeight() * view.getScale()));
-                      if (contentHeightPx <= 0) throw new IllegalStateException("گزارش رندر نشده است");
+                      if (contentHeightPx < 100) throw new IllegalStateException("گزارش رندر نشده یا محتوای کافی ندارد");
                       view.layout(0, 0, viewWidthPx, contentHeightPx);
 
                       final float pdfScale = 595f / viewWidthPx;
