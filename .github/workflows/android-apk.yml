@@ -41,6 +41,8 @@ jobs:
           cp report-details.js www/report-details.js
           cp monthly-history.js www/monthly-history.js
           cp report-export.js www/report-export.js
+          cp report-pdf-entry.js report-pdf-entry.js
+          npx esbuild report-pdf-entry.js --bundle --format=iife --outfile=www/report-pdf.js
           node -e "const fs=require('fs');const p='www/index.html';let h=fs.readFileSync(p,'utf8');if(!h.includes('report-details.js'))h=h.replace('</body>','<script src=\"report-details.js\"></script><script src=\"monthly-history.js\"></script><script src=\"report-export.js\"></script></body>');fs.writeFileSync(p,h)"
           npm install
           npm install --no-save sharp
