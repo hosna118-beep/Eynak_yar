@@ -168,13 +168,18 @@ jobs:
           import android.app.Activity;
           import android.content.Intent;
           import android.graphics.Canvas;
+          import android.graphics.Color;
           import android.graphics.pdf.PdfDocument;
           import android.net.Uri;
+          import android.os.Build;
           import android.os.Handler;
           import android.os.Looper;
           import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.FrameLayout;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.webkit.WebView;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
@@ -188,7 +193,7 @@ jobs:
               @PluginMethod
               public void save(PluginCall call) {
                   String html = call.getString("html", "");
-                  if (html.isEmpty()) { call.reject("محتوای گزارش خالی است"); return; }
+                  if (html.trim().isEmpty()) { call.reject("محتوای گزارش خالی است"); return; }
                   Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                   intent.addCategory(Intent.CATEGORY_OPENABLE);
                   intent.setType("application/pdf");
@@ -200,48 +205,77 @@ jobs:
               private void handleSaveResult(PluginCall call, androidx.activity.result.ActivityResult result) {
                   if (call == null) return;
                   if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
-                      JSObject canceled = new JSObject(); canceled.put("saved", false); call.resolve(canceled); return;
+                      JSObject canceled = new JSObject();
+                      canceled.put("saved", false);
+                      call.resolve(canceled);
+                      return;
                   }
                   Uri uri = result.getData().getData();
                   String html = call.getString("html", "");
-                  getActivity().runOnUiThread(() -> {
-                      WebView view = new WebView(getContext());
-                      view.getSettings().setJavaScriptEnabled(false);
-                      view.setWebViewClient(new WebViewClient() {
-                          private boolean finished = false;
-                          @Override public void onPageFinished(WebView web, String url) {
-                              if (finished) return;
-                              finished = true;
-                              new Handler(Looper.getMainLooper()).postDelayed(() -> writePdf(web, uri, call), 350);
-                          }
-                      });
-                      view.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
-                  });
+                  getActivity().runOnUiThread(() -> prepareWebView(html, uri, call));
               }
 
-              private void writePdf(WebView view, Uri uri, PluginCall call) {
+              private void prepareWebView(String html, Uri uri, PluginCall call) {
+                  final Activity activity = getActivity();
+                  final FrameLayout root = (FrameLayout) activity.getWindow().getDecorView();
+                  final WebView view = new WebView(activity);
+                  final int density = Math.max(1, Math.round(activity.getResources().getDisplayMetrics().density));
+                  final int cssWidthDp = 794;
+                  final int viewWidthPx = cssWidthDp * density;
+                  view.setBackgroundColor(Color.WHITE);
+                  view.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+                  view.getSettings().setJavaScriptEnabled(false);
+                  view.getSettings().setDefaultTextEncodingName("UTF-8");
+                  FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(viewWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+                  params.leftMargin = -viewWidthPx - 20;
+                  params.topMargin = 0;
+                  root.addView(view, params);
+
+                  view.setWebViewClient(new WebViewClient() {
+                      private boolean completed = false;
+                      @Override public void onPageFinished(WebView web, String url) {
+                          if (completed) return;
+                          completed = true;
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              web.postVisualStateCallback(1L, requestId ->
+                                  new Handler(Looper.getMainLooper()).postDelayed(
+                                      () -> writePdf(web, root, uri, call, viewWidthPx), 250));
+                          } else {
+                              new Handler(Looper.getMainLooper()).postDelayed(
+                                  () -> writePdf(web, root, uri, call, viewWidthPx), 700);
+                          }
+                      }
+                  });
+                  view.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+              }
+
+              private void writePdf(WebView view, FrameLayout root, Uri uri, PluginCall call, int viewWidthPx) {
                   PdfDocument pdf = new PdfDocument();
                   try {
-                      int pageWidth = 595;
-                      int pageHeight = 842;
-                      int widthSpec = View.MeasureSpec.makeMeasureSpec(pageWidth, View.MeasureSpec.EXACTLY);
+                      int widthSpec = View.MeasureSpec.makeMeasureSpec(viewWidthPx, View.MeasureSpec.EXACTLY);
                       int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
                       view.measure(widthSpec, heightSpec);
-                      int contentHeight = Math.max(pageHeight, view.getContentHeight());
-                      int measuredHeight = Math.max(contentHeight, view.getMeasuredHeight());
-                      view.layout(0, 0, pageWidth, measuredHeight);
-                      int pages = Math.max(1, (measuredHeight + pageHeight - 1) / pageHeight);
+                      int contentHeightPx = Math.max(view.getMeasuredHeight(),
+                          Math.round(view.getContentHeight() * view.getScale()));
+                      if (contentHeightPx <= 0) throw new IllegalStateException("گزارش رندر نشده است");
+                      view.layout(0, 0, viewWidthPx, contentHeightPx);
+
+                      final float pdfScale = 595f / viewWidthPx;
+                      final int sliceHeightPx = Math.max(1, Math.round(842f / pdfScale));
+                      final int pages = Math.max(1, (contentHeightPx + sliceHeightPx - 1) / sliceHeightPx);
                       for (int i = 0; i < pages; i++) {
-                          PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(pageWidth, pageHeight, i + 1).create();
+                          PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(595, 842, i + 1).create();
                           PdfDocument.Page page = pdf.startPage(info);
                           Canvas canvas = page.getCanvas();
                           canvas.save();
-                          canvas.clipRect(0, 0, pageWidth, pageHeight);
-                          canvas.translate(0, -i * pageHeight);
+                          canvas.scale(pdfScale, pdfScale);
+                          canvas.clipRect(0, 0, viewWidthPx, sliceHeightPx);
+                          canvas.translate(0, -i * sliceHeightPx);
                           view.draw(canvas);
                           canvas.restore();
                           pdf.finishPage(page);
                       }
+
                       try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
                           if (out == null) throw new IllegalStateException("فایل مقصد برای نوشتن باز نشد");
                           pdf.writeTo(out);
@@ -255,11 +289,14 @@ jobs:
                       call.reject("ذخیره فایل PDF ناموفق بود: " + e.getMessage(), e);
                   } finally {
                       pdf.close();
+                      if (view.getParent() instanceof ViewGroup) {
+                          ((ViewGroup) view.getParent()).removeView(view);
+                      }
                       view.destroy();
                   }
               }
           }
-          JAVA
+          JAVAVA
           cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
           package ir.baran.daftar4;
 
