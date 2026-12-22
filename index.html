@@ -287,12 +287,12 @@ function getExportSummaryData(){
  const final=[0,1].map(p=>finalShare[p]+settlement[p]+added[p]-taken[p]);
  const period='بازه گزارش: '+(rmonth.value==='all'?'کل سال '+ryear.value:jMonths[Number(rmonth.value)-1]+' '+ryear.value);
  const rows=[['بازه گزارش',period],['مجموع نقدی',cash],['مجموع کارت‌خوان',card],['مجموع برداشت‌ها',taken[0]+taken[1]]];
- [0,1].forEach(p=>{rows.push(['مجموع ساعات حضور '+db.people[p].name,hours[p]]);rows.push(['حق نهایی '+db.people[p].name,final[p]])});
+ [0,1].forEach(p=>{rows.push(['مجموع ساعات حضور '+db.people[p].name,hours[p]]);rows.push(['حق نهایی پس از تسویه و کسر برداشت '+db.people[p].name,final[p]])});
  return {period,rows,cash,card,totalWithdrawals:taken[0]+taken[1],hours,final};
 }
 window.getExportSummaryData=getExportSummaryData;
 async function exportCSV(){
-const includeDetails=confirm('برای خروجی با جزئیات «تأیید» را بزن؛ برای خروجی خلاصه «لغو» را بزن.');
+const includeDetails=confirm('نوع گزارش را انتخاب کن:\n«تأیید» = با جزئیات کامل (ریز دخل، هزینه، حضور، برداشت و اضافه شرکا)\n«لغو» = خلاصه فقط شامل مجموع نقدی، مجموع کارت‌خوان، مجموع برداشت‌ها، ساعات حضور هر نفر و حق نهایی هر نفر.');
 let f=currentFilter(),sales=db.sales.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),expenses=db.expenses.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),attendance=db.attendance.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),withdrawals=db.withdrawals.filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date)),additions=(db.additions||[]).filter(x=>f(x.date)).slice().sort((a,b)=>a.date.localeCompare(b.date));
 let dates=[...new Set([...sales,...expenses,...attendance,...withdrawals,...additions].map(x=>x.date))].sort();
 const escXml=v=>String(v??'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
