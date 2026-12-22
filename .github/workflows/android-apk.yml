@@ -216,7 +216,8 @@ jobs:
           public class MainActivity extends BridgeActivity {
               @Override
               public void onCreate(android.os.Bundle savedInstanceState) {
-                  registerPlugin(BackupFilePlugin.class);\n              registerPlugin(ReportPrintPlugin.class);
+                  registerPlugin(BackupFilePlugin.class);
+                  registerPlugin(ReportPrintPlugin.class);
                   super.onCreate(savedInstanceState);
               }
           }
