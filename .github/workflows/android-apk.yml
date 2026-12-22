@@ -236,9 +236,13 @@ jobs:
                           if (completed) return;
                           completed = true;
                           if (Build.VERSION.SDK_INT >= 23) {
-                              web.postVisualStateCallback(1L, requestId ->
-                                  new Handler(Looper.getMainLooper()).postDelayed(
-                                      () -> writePdf(web, root, uri, call, viewWidthPx), 250));
+                              web.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
+                                  @Override
+                                  public void onComplete(long requestId) {
+                                      new Handler(Looper.getMainLooper()).postDelayed(
+                                          () -> writePdf(web, root, uri, call, viewWidthPx), 250);
+                                  }
+                              });
                           } else {
                               new Handler(Looper.getMainLooper()).postDelayed(
                                   () -> writePdf(web, root, uri, call, viewWidthPx), 700);
