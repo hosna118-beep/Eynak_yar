@@ -296,7 +296,8 @@ jobs:
                   super.handleOnDestroy();
               }
           }
-                    cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
+          JAVA
+          cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
           package ir.baran.daftar4;
 
           import com.getcapacitor.BridgeActivity;
