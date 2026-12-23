@@ -169,42 +169,51 @@ jobs:
 
           import android.app.Activity;
           import android.content.Intent;
-          import android.graphics.Canvas;
-          import android.graphics.Color;
-          import android.graphics.pdf.PdfDocument;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Handler;
           import android.os.Looper;
-          import android.view.View;
+          import android.os.CancellationSignal;
+          import android.print.PageRange;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintDocumentInfo;
+          import android.os.ParcelFileDescriptor;
           import android.view.ViewGroup;
-          import android.widget.FrameLayout;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
           import com.getcapacitor.JSObject;
           import com.getcapacitor.Plugin;
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.ActivityCallback;
           import com.getcapacitor.annotation.CapacitorPlugin;
-          import java.io.OutputStream;
+          import java.io.FileNotFoundException;
 
           @CapacitorPlugin(name = "ReportSavePDF")
           public class ReportSavePDFPlugin extends Plugin {
               @PluginMethod
               public void save(PluginCall call) {
                   String html = call.getString("html", "");
-                  String visibleText = html.replaceAll("(?is)<script[^>]*>.*?</script>", " ").replaceAll("(?is)<style[^>]*>.*?</style>", " ").replaceAll("(?s)<[^>]*>", " ").replace("&nbsp;", " ").trim();
-                  if (html.trim().isEmpty() || visibleText.length() < 60) { call.reject("محتوای گزارش خالی یا ناقص است"); return; }
+                  String visibleText = html.replaceAll("(?is)<script[^>]*>.*?</script>", " ")
+                      .replaceAll("(?is)<style[^>]*>.*?</style>", " ")
+                      .replaceAll("(?s)<[^>]*>", " ").replace("&nbsp;", " ").trim();
+                  if (html.trim().isEmpty() || visibleText.length() < 60) {
+                      call.reject("محتوای گزارش خالی یا ناقص است");
+                      return;
+                  }
                   Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                   intent.addCategory(Intent.CATEGORY_OPENABLE);
                   intent.setType("application/pdf");
-                  intent.putExtra(Intent.EXTRA_TITLE, call.getString("fileName", "گزارش-دفتر-حساب.pdf"));
+                  intent.putExtra(Intent.EXTRA_TITLE,
+                      call.getString("fileName", "گزارش-دفتر-حساب.pdf"));
                   startActivityForResult(call, intent, "handleSaveResult");
               }
 
               @ActivityCallback
-              private void handleSaveResult(PluginCall call, androidx.activity.result.ActivityResult result) {
+              private void handleSaveResult(PluginCall call,
+                      androidx.activity.result.ActivityResult result) {
                   if (call == null) return;
                   if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
                       JSObject canceled = new JSObject();
@@ -219,91 +228,126 @@ jobs:
 
               private void prepareWebView(String html, Uri uri, PluginCall call) {
                   final Activity activity = getActivity();
+                  if (activity == null || activity.isFinishing()) {
+                      call.reject("صفحه برنامه برای ساخت PDF در دسترس نیست");
+                      return;
+                  }
                   final FrameLayout root = (FrameLayout) activity.getWindow().getDecorView();
-                  final WebView view = new WebView(activity);
-                  final int density = Math.max(1, Math.round(activity.getResources().getDisplayMetrics().density));
-                  final int cssWidthDp = 794;
-                  final int viewWidthPx = cssWidthDp * density;
-                  view.setBackgroundColor(Color.WHITE);
-                  view.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-                  view.getSettings().setJavaScriptEnabled(false);
-                  view.getSettings().setDefaultTextEncodingName("UTF-8");
-                  FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(viewWidthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
-                  params.leftMargin = -viewWidthPx - 20;
-                  params.topMargin = 0;
-                  root.addView(view, params);
+                  final WebView web = new WebView(activity);
+                  web.setBackgroundColor(android.graphics.Color.WHITE);
+                  web.getSettings().setJavaScriptEnabled(false);
+                  web.getSettings().setDefaultTextEncodingName("UTF-8");
+                  web.setVisibility(android.view.View.VISIBLE);
+                  int width = Math.max(794, Math.round(794 * activity.getResources()
+                      .getDisplayMetrics().density));
+                  FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
+                      width, ViewGroup.LayoutParams.MATCH_PARENT);
+                  params.leftMargin = -width - 30;
+                  root.addView(web, params);
 
-                  view.setWebViewClient(new WebViewClient() {
-                      private boolean completed = false;
-                      @Override public void onPageFinished(WebView web, String url) {
-                          if (completed) return;
-                          completed = true;
-                          if (Build.VERSION.SDK_INT >= 23) {
-                              web.postVisualStateCallback(1L, new WebView.VisualStateCallback() {
-                                  @Override
-                                  public void onComplete(long requestId) {
-                                      new Handler(Looper.getMainLooper()).postDelayed(
-                                          () -> { web.requestLayout(); web.invalidate(); writePdf(web, root, uri, call, viewWidthPx); }, 500);
-                                  }
-                              });
-                          } else {
-                              new Handler(Looper.getMainLooper()).postDelayed(
-                                  () -> writePdf(web, root, uri, call, viewWidthPx), 700);
+                  web.setWebViewClient(new WebViewClient() {
+                      private boolean finished = false;
+                      @Override public void onPageFinished(WebView view, String url) {
+                          if (finished) return;
+                          finished = true;
+                          new Handler(Looper.getMainLooper()).postDelayed(
+                              () -> printToPdf(web, root, uri, call), 700);
+                      }
+                      @Override public void onReceivedError(WebView view,
+                              android.webkit.WebResourceRequest request,
+                              android.webkit.WebResourceError error) {
+                          if (request.isForMainFrame()) {
+                              cleanup(web, root);
+                              call.reject("بارگذاری گزارش برای ساخت PDF ناموفق بود");
                           }
                       }
                   });
-                  view.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+                  web.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
               }
 
-              private void writePdf(WebView view, FrameLayout root, Uri uri, PluginCall call, int viewWidthPx) {
-                  PdfDocument pdf = new PdfDocument();
-                  try {
-                      int widthSpec = View.MeasureSpec.makeMeasureSpec(viewWidthPx, View.MeasureSpec.EXACTLY);
-                      int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-                      view.measure(widthSpec, heightSpec);
-                      int contentHeightPx = Math.max(view.getMeasuredHeight(),
-                          Math.round(view.getContentHeight() * view.getScale()));
-                      if (contentHeightPx < 100) throw new IllegalStateException("گزارش رندر نشده یا محتوای کافی ندارد");
-                      view.layout(0, 0, viewWidthPx, contentHeightPx);
-
-                      final float pdfScale = 595f / viewWidthPx;
-                      final int sliceHeightPx = Math.max(1, Math.round(842f / pdfScale));
-                      final int pages = Math.max(1, (contentHeightPx + sliceHeightPx - 1) / sliceHeightPx);
-                      for (int i = 0; i < pages; i++) {
-                          PdfDocument.PageInfo info = new PdfDocument.PageInfo.Builder(595, 842, i + 1).create();
-                          PdfDocument.Page page = pdf.startPage(info);
-                          Canvas canvas = page.getCanvas();
-                          canvas.save();
-                          canvas.scale(pdfScale, pdfScale);
-                          canvas.clipRect(0, 0, viewWidthPx, sliceHeightPx);
-                          canvas.translate(0, -i * sliceHeightPx);
-                          view.draw(canvas);
-                          canvas.restore();
-                          pdf.finishPage(page);
-                      }
-
-                      try (OutputStream out = getContext().getContentResolver().openOutputStream(uri, "w")) {
-                          if (out == null) throw new IllegalStateException("فایل مقصد برای نوشتن باز نشد");
-                          pdf.writeTo(out);
-                          out.flush();
-                      }
-                      JSObject done = new JSObject();
-                      done.put("saved", true);
-                      done.put("pages", pages);
-                      call.resolve(done);
-                  } catch (Exception e) {
-                      call.reject("ذخیره فایل PDF ناموفق بود: " + e.getMessage(), e);
-                  } finally {
-                      pdf.close();
-                      if (view.getParent() instanceof ViewGroup) {
-                          ((ViewGroup) view.getParent()).removeView(view);
-                      }
-                      view.destroy();
+              private void printToPdf(WebView web, FrameLayout root, Uri uri, PluginCall call) {
+                  if (Build.VERSION.SDK_INT < 19) {
+                      cleanup(web, root);
+                      call.reject("ساخت PDF در این نسخه اندروید پشتیبانی نمی‌شود");
+                      return;
                   }
+                  try {
+                      PrintDocumentAdapter adapter = web.createPrintDocumentAdapter("DaftarReport");
+                      PrintAttributes attributes = new PrintAttributes.Builder()
+                          .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                          .setResolution(new PrintAttributes.Resolution("pdf", "PDF", 300, 300))
+                          .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                          .build();
+                      CancellationSignal signal = new CancellationSignal();
+                      adapter.onLayout(null, attributes, signal,
+                          new PrintDocumentAdapter.LayoutResultCallback() {
+                              @Override public void onLayoutFinished(
+                                      PrintDocumentInfo info, boolean changed) {
+                                  if (info == null || info.getPageCount() <= 0) {
+                                      cleanup(web, root);
+                                      call.reject("گزارش صفحه قابل چاپ ندارد");
+                                      return;
+                                  }
+                                  ParcelFileDescriptor descriptor;
+                                  try {
+                                      descriptor = getContext().getContentResolver()
+                                          .openFileDescriptor(uri, "w");
+                                      if (descriptor == null) throw new FileNotFoundException(
+                                          "فایل مقصد باز نشد");
+                                  } catch (Exception e) {
+                                      cleanup(web, root);
+                                      call.reject("باز کردن فایل PDF ناموفق بود: " + e.getMessage(), e);
+                                      return;
+                                  }
+                                  PageRange[] ranges = new PageRange[] {
+                                      new PageRange(0, info.getPageCount() - 1)
+                                  };
+                                  adapter.onWrite(ranges, descriptor, signal,
+                                      new PrintDocumentAdapter.WriteResultCallback() {
+                                          @Override public void onWriteFinished(PageRange[] pages) {
+                                              try { descriptor.close(); } catch (Exception ignored) {}
+                                              cleanup(web, root);
+                                              JSObject answer = new JSObject();
+                                              answer.put("saved", true);
+                                              answer.put("pages", pages == null ? 0 : pages.length);
+                                              call.resolve(answer);
+                                          }
+                                          @Override public void onWriteFailed(CharSequence error) {
+                                              try { descriptor.close(); } catch (Exception ignored) {}
+                                              cleanup(web, root);
+                                              call.reject("تولید PDF ناموفق بود: " + error);
+                                          }
+                                          @Override public void onWriteCancelled() {
+                                              try { descriptor.close(); } catch (Exception ignored) {}
+                                              cleanup(web, root);
+                                              call.reject("ساخت PDF لغو شد");
+                                          }
+                                      });
+                              }
+                              @Override public void onLayoutFailed(CharSequence error) {
+                                  cleanup(web, root);
+                                  call.reject("صفحه‌بندی PDF ناموفق بود: " + error);
+                              }
+                              @Override public void onLayoutCancelled() {
+                                  cleanup(web, root);
+                                  call.reject("صفحه‌بندی PDF لغو شد");
+                              }
+                          }, null);
+                  } catch (Exception e) {
+                      cleanup(web, root);
+                      call.reject("ساخت PDF ناموفق بود: " + e.getMessage(), e);
+                  }
+              }
+
+              private void cleanup(WebView web, FrameLayout root) {
+                  if (web.getParent() instanceof ViewGroup) {
+                      ((ViewGroup) web.getParent()).removeView(web);
+                  }
+                  web.destroy();
               }
           }
           JAVA
-          cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
+                    cat > android/app/src/main/java/ir/baran/daftar4/MainActivity.java <<'JAVA'
           package ir.baran.daftar4;
 
           import com.getcapacitor.BridgeActivity;
